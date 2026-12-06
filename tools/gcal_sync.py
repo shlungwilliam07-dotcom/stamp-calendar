@@ -4,6 +4,8 @@
 GCAL_OWNER（long|zhen，預設 long）、GCAL_FROM（起始日 YYYY-MM-DD，預設今天）、GCAL_DAYS（往後幾天，預設 90）。
 """
 import datetime as dt, json, os, re, sys, time, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from keep_sync import link_parents  # noqa: E402
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Asia/Taipei")
@@ -13,7 +15,8 @@ DATE_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})")
 
 def clean(i):
     return {"id": str(i.get("id")), "text": str(i.get("text") or ""), "done": bool(i.get("done")),
-            "indent": 1 if i.get("indent") else 0, "both": bool(i.get("both")), "k": bool(i.get("k")), "g": bool(i.get("g"))}
+            "indent": 1 if i.get("indent") else 0, "both": bool(i.get("both")), "k": bool(i.get("k")), "g": bool(i.get("g")),
+            **({"pid": str(i["pid"])} if i.get("pid") else {})}
 
 
 def wd(d):
@@ -81,6 +84,7 @@ def item_date(text, year):
 
 def sort_by_date(items, today):
     """未完成的項目依開頭日期排序（子項目跟著主項目），沒有日期的排在最後，已完成的維持在尾端。"""
+    items = link_parents(items)
     open_, done = [i for i in items if not i["done"]], [i for i in items if i["done"]]
     groups = []
     for i in open_:

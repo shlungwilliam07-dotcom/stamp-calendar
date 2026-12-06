@@ -509,7 +509,7 @@ function whoDot(w){return col(w)}
 /* 列表：每人一張可縮排的勾選清單 */
 const CL={long:[],zhen:[]}, clLoaded={long:false,zhen:false}, clDirty={long:false,zhen:false}, clTimer={long:null,zhen:null}, clShowDone={long:false,zhen:false};
 let clMigrated=false, focusNext=null, drag=null;
-const clClean=i=>({id:String(i.id),text:String(i.text||""),done:!!i.done,indent:i.indent?1:0,both:!!i.both,k:!!i.k,g:!!i.g});
+const clClean=i=>Object.assign({id:String(i.id),text:String(i.text||""),done:!!i.done,indent:i.indent?1:0,both:!!i.both,k:!!i.k,g:!!i.g},i.pid?{pid:String(i.pid)}:{});
 /* 列表文字 ⇄ 行事曆：列表是唯一資料來源，行事曆由列表文字解析出來 */
 const WDP="(?:\\s*[(（][^()（）\\d]{1,3}[)）])?";
 const TMP="(?:\\s*\\d{1,2}[:：]?\\d{2})?";
@@ -546,7 +546,8 @@ function deriveEvents(){
     CL[w].forEach(it=>{const p=parseItem(it.text);
       if(!it.indent){par=null; if(p.date){par={dates:p.date,hasTitle:!!p.title}; if(p.title) p.date.forEach(ds=>mk(it,p,ds,p.date.length>1,false))}}
       else if(p.date){ if(p.title) p.date.forEach(ds=>mk(it,p,ds,p.date.length>1,false)) }
-      else if(par&&p.title&&(!par.hasTitle||p.time)) par.dates.forEach(ds=>mk(it,p,ds,par.dates.length>1,true));
+      else{let pp=par; if(it.pid){const P=CL[w].find(x=>x.id===it.pid); if(!P) return; const q=parseItem(P.text); pp=q.date?{dates:q.date,hasTitle:!!q.title}:null}
+        if(pp&&p.title&&(!pp.hasTitle||p.time)) pp.dates.forEach(ds=>mk(it,p,ds,pp.dates.length>1,true))}
     })});
   return out;
 }
@@ -572,8 +573,16 @@ function evMigrate(){
   S.oldEvents.slice().forEach(e=>Store.remove("events",e.id));
 }
 function clNorm(w){const f=CL[w].find(i=>!i.done); if(f) f.indent=0}
+function clLink(w){
+  /* 已勾選的子項目會移到最下面，先記住它原本屬於哪個主項目（pid），行事曆才找得到日期；取消勾選時再放回主項目底下 */
+  let arr=CL[w], top=null;
+  arr.forEach(i=>{ if(!i.indent){top=i;return} if(i.done&&!i.pid&&top) i.pid=top.id });
+  arr.filter(i=>i.indent&&!i.done&&i.pid).forEach(i=>{const p=arr.find(x=>x.id===i.pid); if(p&&p.done) return; delete i.pid; if(!p) return;
+    const rest=arr.filter(x=>x!==i); let k=rest.indexOf(p)+1; while(rest[k]&&rest[k].indent&&!rest[k].done) k++; rest.splice(k,0,i); arr=rest});
+  CL[w]=arr;
+}
 function clSort(w){
-  const arr=CL[w], open=arr.filter(i=>!i.done), done=arr.filter(i=>i.done), groups=[];
+  clLink(w); const arr=CL[w], open=arr.filter(i=>!i.done), done=arr.filter(i=>i.done), groups=[];
   open.forEach(i=>{ if(!i.indent||!groups.length) groups.push({items:[i]}); else groups[groups.length-1].items.push(i) });
   groups.forEach((g,n)=>{const p=parseItem(g.items[0].text); g.key=p.date?p.date[0]:"~"; g.n=n});
   groups.sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:a.n-b.n);
@@ -862,7 +871,7 @@ document.addEventListener("pointermove",ev=>{
 });
 function dragEnd(){
   if(!drag) return; const d=drag; drag=null;
-  if(d.moved){const w=d.w, grp=CL[w].filter(i=>d.ids.includes(i.id)), rem=CL[w].filter(i=>!d.ids.includes(i.id));
+  if(d.moved){const w=d.w, grp=CL[w].filter(i=>d.ids.includes(i.id)); grp.forEach(i=>delete i.pid); const rem=CL[w].filter(i=>!d.ids.includes(i.id));
     let idx; if(d.before) idx=rem.findIndex(i=>i.id===d.before); else{idx=0; rem.forEach((i,j)=>{if(!i.done)idx=j+1})}
     const into=rem[idx]&&rem[idx].indent===1;
     if(grp.length>1){ if(into) while(rem[idx]&&rem[idx].indent) idx++; grp[0].indent=0 }

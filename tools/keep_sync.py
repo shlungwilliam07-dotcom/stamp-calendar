@@ -10,7 +10,8 @@ DATE_RE = re.compile(r"^\s*(\d{1,2})/(\d{1,2})")
 
 def clean(i):
     return {"id": str(i.get("id")), "text": str(i.get("text") or ""), "done": bool(i.get("done")),
-            "indent": 1 if i.get("indent") else 0, "both": bool(i.get("both")), "k": bool(i.get("k")), "g": bool(i.get("g"))}
+            "indent": 1 if i.get("indent") else 0, "both": bool(i.get("both")), "k": bool(i.get("k")), "g": bool(i.get("g")),
+            **({"pid": str(i["pid"])} if i.get("pid") else {})}
 
 
 def merge(old, rows):
@@ -50,8 +51,32 @@ def merge(old, rows):
     return out
 
 
+def link_parents(items):
+    """與網頁端 clLink 相同：已勾選的子項目記住原本的主項目（pid），取消勾選時放回主項目底下。"""
+    items, top = list(items), None
+    for i in items:
+        if not i["indent"]:
+            top = i
+        elif i["done"] and not i.get("pid") and top:
+            i["pid"] = top["id"]
+    for i in [x for x in items if x["indent"] and not x["done"] and x.get("pid")]:
+        p = next((x for x in items if x["id"] == i["pid"]), None)
+        if p and p["done"]:
+            continue
+        i.pop("pid", None)
+        if not p:
+            continue
+        items.remove(i)
+        k = items.index(p) + 1
+        while k < len(items) and items[k]["indent"] and not items[k]["done"]:
+            k += 1
+        items.insert(k, i)
+    return items
+
+
 def sort_by_date(items, today):
     """未完成的項目依開頭日期排序（子項目跟著主項目），沒有日期的排在最後，已完成的維持在尾端。"""
+    items = link_parents(items)
     open_, done = [i for i in items if not i["done"]], [i for i in items if i["done"]]
     groups = []
     for i in open_:
