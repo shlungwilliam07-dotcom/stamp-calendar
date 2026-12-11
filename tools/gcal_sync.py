@@ -111,9 +111,10 @@ def sort_by_date(items, today):
 
 
 def merge(old, texts, today):
-    """日曆項目以日曆為準；其他項目（Keep 來的、手動加的）原位保留；新日曆項目依日期插入。"""
+    """日曆項目以日曆為準；其他項目（Keep 來的、手動加的）原位保留；新日曆項目依日期插入。
+    已過去或已勾選的日曆項目永遠保留，只有「未勾選、且在日曆上被刪掉」的才移除。"""
     old = [clean(i) for i in old]
-    keep = [i for i in old if not i["g"] or i["text"] in texts]
+    keep = [i for i in old if not i["g"] or i["done"] or i["text"] in texts]
     have = {i["text"] for i in keep if i["g"]}
     out = list(keep)
     for text in texts:
@@ -130,7 +131,10 @@ def merge(old, texts, today):
                 break
         if pos == len(out):
             pos = max([n + 1 for n, it in enumerate(out) if not it["done"]] or [0])
-        out.insert(pos, {"id": uuid.uuid4().hex[:14], "text": text, "done": False, "indent": 0, "both": False, "k": False, "g": True})
+        past = bool(d and d < today)  # 補回已過去的行程時視為已完成，放在已勾選區
+        if past:
+            pos = len(out)
+        out.insert(pos, {"id": uuid.uuid4().hex[:14], "text": text, "done": past, "indent": 0, "both": False, "k": False, "g": True})
     out = sort_by_date(out, today)
     first = next((i for i in out if not i["done"]), None)
     if first:
@@ -144,8 +148,9 @@ def main():
     import requests, firebase_admin
     from firebase_admin import credentials, firestore
     today = dt.datetime.now(TZ).date()
-    start = max(today, dt.date.fromisoformat(os.environ["GCAL_FROM"])) if os.environ.get("GCAL_FROM") else today
-    days = int(os.environ.get("GCAL_DAYS") or 90)
+    # 從 GCAL_FROM 起算（不是從今天），過去的行程才不會因為移出範圍而被刪掉
+    start = dt.date.fromisoformat(os.environ["GCAL_FROM"]) if os.environ.get("GCAL_FROM") else today
+    days = (max(today, start) - start).days + int(os.environ.get("GCAL_DAYS") or 90)
     url = os.environ["GCAL_ICS_URL"].strip()
     if "/private-" not in url or not url.endswith(".ics"):
         sys.exit("GCAL_ICS_URL 看起來不是「iCal 格式的私人網址」（應含 /private-… 並以 .ics 結尾）。請到 Google 日曆設定 → 整合日曆 重新複製。")

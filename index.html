@@ -646,7 +646,7 @@ function keepMerge(old,rows){
     if(!x.indent){skip=x.done&&!m; if(skip) return} else if(skip||(x.done&&!m)) return;
     if(m){used.add(m.id);out.push(Object.assign({},m,{done:x.done,k:true}))} else{added++; out.push({id:uid(),text:x.text,done:x.done,indent:x.indent,both:false,k:true})}});
   let last=-1, removed=0;
-  old.forEach(it=>{const at=out.findIndex(o=>o.id===it.id); if(at>=0){last=at;return} if(it.k){removed++;return} let pos=last+1; if(!it.indent) while(out[pos]&&out[pos].indent) pos++; out.splice(pos,0,Object.assign({},it)); last=pos});
+  old.forEach(it=>{const at=out.findIndex(o=>o.id===it.id); if(at>=0){last=at;return} if(it.k&&!it.done){removed++;return} let pos=last+1; if(!it.indent) while(out[pos]&&out[pos].indent) pos++; out.splice(pos,0,Object.assign({},it)); last=pos});
   return {items:out,added,removed};
 }
 function clGroup(w,id){const arr=CL[w], k=arr.findIndex(i=>i.id===id), g=[]; if(k<0) return g; g.push(arr[k]);

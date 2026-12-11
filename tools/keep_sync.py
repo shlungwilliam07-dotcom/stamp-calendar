@@ -38,7 +38,7 @@ def merge(old, rows):
         at = next((n for n, o in enumerate(out) if o["id"] == it["id"]), -1)
         if at >= 0:
             last = at
-        elif not it["k"]:
+        elif not it["k"] or it["done"]:  # 已勾選的項目永遠保留（即使 Keep 那邊刪掉了）
             pos = last + 1
             if not it["indent"]:
                 while pos < len(out) and out[pos]["indent"]:

@@ -257,8 +257,8 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=1796546118"></script>
-<script src="app.js?v=1796546118"></script>
+<script src="config.js?v=1796978360"></script>
+<script src="app.js?v=1796978360"></script>
 
 <script>
 (function(){
@@ -673,7 +673,7 @@ function keepMerge(old,rows){
     if(!x.indent){skip=x.done&&!m; if(skip) return} else if(skip||(x.done&&!m)) return;
     if(m){used.add(m.id);out.push(Object.assign({},m,{done:x.done,k:true}))} else{added++; out.push({id:uid(),text:x.text,done:x.done,indent:x.indent,both:false,k:true})}});
   let last=-1, removed=0;
-  old.forEach(it=>{const at=out.findIndex(o=>o.id===it.id); if(at>=0){last=at;return} if(it.k){removed++;return} let pos=last+1; if(!it.indent) while(out[pos]&&out[pos].indent) pos++; out.splice(pos,0,Object.assign({},it)); last=pos});
+  old.forEach(it=>{const at=out.findIndex(o=>o.id===it.id); if(at>=0){last=at;return} if(it.k&&!it.done){removed++;return} let pos=last+1; if(!it.indent) while(out[pos]&&out[pos].indent) pos++; out.splice(pos,0,Object.assign({},it)); last=pos});
   return {items:out,added,removed};
 }
 function clGroup(w,id){const arr=CL[w], k=arr.findIndex(i=>i.id===id), g=[]; if(k<0) return g; g.push(arr[k]);
@@ -834,7 +834,7 @@ const A={
     <button class="btn ghost" data-act="saveNames">儲存暱稱</button>
     ${sw("long")}${sw("zhen")}${sw("both")}
     <p class="hint">暱稱和顏色兩人共用，改了對方也會看到。</p>
-    <p class="hint">版本 1206-0835</p>
+    <p class="hint">版本 1211-0839</p>
     <button class="btn ghost" data-act="importOpen">匯入紀錄</button>
     ${window.appSignOut?`<button class="btn ghost" data-act="signOut">登出</button>`:""}
     ${S.mode==="local"?`<div class="field"><span>預覽身分</span><div class="seg"><button data-act="role" data-v="long" aria-pressed="${S.me==="long"}">${esc(NAME.long)}</button><button data-act="role" data-v="zhen" aria-pressed="${S.me==="zhen"}">${esc(NAME.zhen)}</button></div></div>`:""}`)},
